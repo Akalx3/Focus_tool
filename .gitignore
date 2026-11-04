@@ -1,0 +1,19 @@
+# ---- 敏感文件（绝不提交）----
+# 安卓签名密钥：泄露后他人可冒充你发布应用
+android/keystore/
+*.jks
+*.keystore
+
+# ---- 构建产物（体积大，可用 Releases 分发）----
+/dist/
+/android/dist/
+/android/build/
+/build/
+*.exe
+*.apk
+
+# ---- 工具缓存 ----
+.workbuddy/
+.preview/
+__pycache__/
+*.pyc

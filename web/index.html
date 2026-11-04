@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#040507">
+<title>专注时钟</title>
+<style>
+  :root{
+    --bg:#040507;
+    --ink:#f4f6fb;
+    --ink-2:#c7cbd8;
+    --dim:#7f8697;
+    --dim-2:#5b6172;
+    --line:rgba(255,255,255,.085);
+    --line-soft:rgba(255,255,255,.05);
+    --card:rgba(255,255,255,.032);
+    --card-hi:rgba(255,255,255,.055);
+    --blue:#5b8cff;
+    --blue-soft:rgba(91,140,255,.16);
+    --blue-bright:#a9c7ff;
+    --amber:#ffb27a;
+    --amber-soft:rgba(255,178,122,.14);
+    --radius:18px;
+    --font:"Inter","SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{min-height:100%}
+  body{
+    background:var(--bg);color:var(--ink);font-family:var(--font);
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;overscroll-behavior-y:none;
+    display:flex;justify-content:center;
+  }
+  /* ---------------- 背景：星云 / 星球光晕 / 颗粒 ---------------- */
+  .fx{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+  .aura{
+    position:absolute;left:50%;top:34%;width:150vmax;height:150vmax;transform:translate(-50%,-50%);
+    background:
+      radial-gradient(circle at 50% 50%, rgba(70,120,235,.30) 0%, rgba(56,96,200,.16) 18%, rgba(30,50,120,.07) 34%, transparent 55%);
+    filter:blur(10px);
+    opacity:.85;
+    animation:breathe 14s ease-in-out infinite;
+  }
+  .aura.a2{
+    left:78%;top:88%;width:90vmax;height:90vmax;
+    background:radial-gradient(circle,rgba(120,80,220,.14),transparent 62%);
+    animation-duration:22s;animation-delay:-6s;
+  }
+  @keyframes breathe{0%,100%{opacity:.72;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
+  .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.18;animation:float 20s ease-in-out infinite}
+  .orb.o1{width:38vmin;height:38vmin;left:-12vmin;top:6vh;background:radial-gradient(circle,#2a55bd,transparent 70%)}
+  .orb.o2{width:32vmin;height:32vmin;right:-10vmin;bottom:8vh;background:radial-gradient(circle,#5b3aa8,transparent 70%);animation-delay:-7s}
+  @keyframes float{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-22px,0)}}
+  .grain{
+    position:absolute;inset:0;opacity:.34;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.32'/></svg>");
+  }
+  .vignette{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 34%,transparent 14%,rgba(4,5,7,.55) 58%,rgba(4,5,7,.95) 100%)}
+  body.running .aura{opacity:1;animation-duration:9s}
+  body.running .aura.a2{opacity:.9}
+
+  #cursor-glow{
+    position:fixed;width:420px;height:420px;border-radius:50%;pointer-events:none;z-index:1;
+    background:radial-gradient(circle,rgba(91,140,255,.13),transparent 62%);
+    transform:translate(-200px,-200px);transition:opacity .3s;opacity:0;
+  }
+  @media(hover:hover) and (pointer:fine){#cursor-glow{opacity:1}}
+
+  /* ---------------- 布局 ---------------- */
+  #app{
+    position:relative;z-index:2;width:100%;max-width:620px;
+    padding:calc(20px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;min-height:100vh;
+  }
+  header{
+    position:sticky;top:0;z-index:20;
+    display:flex;flex-direction:column;gap:14px;
+    padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:12px;margin-bottom:16px;
+    background:linear-gradient(180deg,rgba(4,5,7,.94) 0%,rgba(4,5,7,.82) 62%,rgba(4,5,7,0) 100%);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  }
+  .brand{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;letter-spacing:.01em}
+  .logo{
+    width:22px;height:22px;border-radius:50%;position:relative;flex:none;
+    background:radial-gradient(circle at 34% 30%,#2b3a5e,#080a10 72%);
+    box-shadow:0 0 16px rgba(91,140,255,.55),inset 0 0 6px rgba(255,255,255,.14);
+    border:1px solid rgba(160,190,255,.35);
+  }
+  .logo::after{
+    content:"";position:absolute;inset:-6px;border-radius:50%;
+    border:1px solid rgba(91,140,255,.35);transform:rotate(-24deg) scaleY(.32);
+  }
+  .tag{
+    font-size:9px;letter-spacing:.16em;color:var(--dim);border:1px solid var(--line);
+    padding:3px 7px;border-radius:999px;font-weight:600;
+  }
+  .tabs{
+    display:flex;gap:4px;padding:5px;border-radius:14px;
+    background:rgba(255,255,255,.035);border:1px solid var(--line);
+    backdrop-filter:blur(12px);
+  }
+  .tabs button{
+    flex:1;border:none;background:transparent;color:var(--dim);
+    font-family:var(--font);font-size:13.5px;font-weight:600;letter-spacing:.02em;
+    padding:10px 0;border-radius:10px;cursor:pointer;transition:.22s ease;
+  }
+  .tabs button:hover{color:var(--ink-2)}
+  .tabs button.on{
+    color:#08101f;background:linear-gradient(180deg,#c6dcff,#8fb8ff);
+    box-shadow:0 4px 18px rgba(91,140,255,.35),inset 0 1px 0 rgba(255,255,255,.6);
+  }
+  .eyebrow{
+    font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--dim-2);
+    font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px;
+  }
+  .eyebrow::before{content:"";width:16px;height:1px;background:currentColor;opacity:.7}
+
+  /* ---------------- 计时 ---------------- */
+  #view-timer{display:flex;flex-direction:column;align-items:center;flex:1;padding-top:6px}
+  .sphere-wrap{position:relative;display:flex;align-items:center;justify-content:center;
+    width:min(78vw,320px);height:min(78vw,320px);margin:6px 0 26px;flex:none}
+  .sphere{
+    position:relative;width:100%;height:100%;border-radius:50%;
+    background:radial-gradient(circle at 34% 26%,#1a2133 0%,#0a0d14 44%,#04050a 100%);
+    border:1px solid rgba(150,185,255,.16);
+    box-shadow:0 0 90px rgba(60,110,230,.22),0 0 0 1px rgba(255,255,255,.03),
+               inset 0 1px 1px rgba(255,255,255,.12),
+               inset 0 0 0 1px rgba(160,195,255,.07),
+               inset 0 -34px 70px rgba(0,0,0,.65);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  .sphere::before{ /* 星球表面高光 */
+    content:"";position:absolute;left:10%;top:2%;width:66%;height:32%;border-radius:50%;
+    background:radial-gradient(ellipse,rgba(175,205,255,.18),transparent 62%);
+    filter:blur(8px);
+  }
+  .sphere::after{ /* 边缘冷色反光 */
+    content:"";position:absolute;inset:0;border-radius:50%;
+    background:radial-gradient(circle at 50% 118%,rgba(90,140,255,.22),transparent 46%);
+    pointer-events:none;
+  }
+  .halo{
+    position:absolute;inset:-34px;border-radius:50%;pointer-events:none;
+    border:1px solid rgba(126,173,255,.3);
+    box-shadow:0 0 26px rgba(80,130,255,.26),inset 0 0 20px rgba(80,130,255,.16);
+    transform:rotate(-18deg) scaleY(.32);
+  }
+  body.running .halo{animation:pulseRing 4s ease-in-out infinite}
+  @keyframes pulseRing{0%,100%{opacity:.45}50%{opacity:.95}}
+  /* 沿轨道绕行的光点 */
+  .orbit{
+    position:absolute;inset:-34px;border-radius:50%;pointer-events:none;
+    animation:orbit 28s linear infinite;
+    transform:rotate(-18deg) scaleY(.32);
+  }
+  @keyframes orbit{
+    from{transform:rotate(-18deg) scaleY(.32)}
+    to{transform:rotate(342deg) scaleY(.32)}
+  }
+  .sat{
+    position:absolute;left:50%;top:-4px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;
+    background:#f2f7ff;
+    box-shadow:0 0 10px 3px rgba(180,210,255,.95),0 0 26px 8px rgba(80,130,255,.55);
+    transform:scaleY(2.94);
+  }
+  body.running .orbit{animation-duration:13s}
+  body.running .sat{box-shadow:0 0 10px 3px rgba(190,215,255,1),0 0 30px 9px rgba(90,140,255,.6)}
+  .clock{
+    font-size:clamp(52px,17vw,76px);font-weight:200;letter-spacing:-.035em;
+    font-variant-numeric:tabular-nums;line-height:1;
+    background:linear-gradient(180deg,#ffffff,#b9c8e6);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    transition:filter .3s;
+  }
+  body.running .clock{filter:drop-shadow(0 0 24px rgba(120,170,255,.35))}
+  .clock-label{
+    font-size:12px;color:var(--dim);margin-top:12px;max-width:76%;
+    text-align:center;line-height:1.5;min-height:18px;
+  }
+  .label-input{
+    width:100%;max-width:340px;padding:13px 18px;font-size:15px;font-family:var(--font);
+    color:var(--ink);background:rgba(255,255,255,.04);border:1px solid var(--line);
+    border-radius:999px;outline:none;margin-bottom:14px;text-align:center;transition:.2s;
+  }
+  .label-input::placeholder{color:var(--dim-2)}
+  .label-input:focus{border-color:rgba(91,140,255,.55);background:rgba(91,140,255,.07);
+    box-shadow:0 0 0 4px rgba(91,140,255,.1)}
+  .cta{
+    font-family:var(--font);font-size:16px;font-weight:700;letter-spacing:.01em;
+    color:#071022;border:none;border-radius:999px;padding:16px 44px;cursor:pointer;
+    background:linear-gradient(180deg,#d3e3ff,#8fb8ff);
+    box-shadow:0 8px 30px rgba(91,140,255,.34),inset 0 1px 0 rgba(255,255,255,.75);
+    transition:transform .12s ease,box-shadow .25s ease,filter .2s;
+  }
+  .cta:hover{filter:brightness(1.06);box-shadow:0 10px 38px rgba(91,140,255,.48)}
+  .cta:active{transform:scale(.97)}
+  .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+  .btn{
+    font-family:var(--font);font-size:15px;font-weight:600;cursor:pointer;
+    border-radius:999px;padding:15px 26px;transition:transform .12s ease,background .2s,border-color .2s;
+    border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);
+  }
+  .btn:active{transform:scale(.97)}
+  .btn.distraction{
+    color:var(--amber);border-color:rgba(255,178,122,.32);background:var(--amber-soft);
+    box-shadow:0 0 0 0 rgba(255,178,122,.4);
+  }
+  .btn.distraction:hover{background:rgba(255,178,122,.2)}
+  .btn.distraction.pulse{animation:tap .45s ease}
+  @keyframes tap{0%{box-shadow:0 0 0 0 rgba(255,178,122,.5)}100%{box-shadow:0 0 0 22px rgba(255,178,122,0)}}
+  .btn.primary{
+    color:#071022;border:none;background:linear-gradient(180deg,#d3e3ff,#8fb8ff);
+    box-shadow:0 6px 22px rgba(91,140,255,.3),inset 0 1px 0 rgba(255,255,255,.7);
+  }
+  .dc{font-size:12.5px;color:var(--dim);margin-top:18px;min-height:20px;letter-spacing:.01em}
+  .dc b{color:var(--amber);font-weight:600}
+  .today-strip{
+    display:flex;align-items:center;justify-content:center;gap:9px;margin-top:24px;
+    font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim-2);
+  }
+  .today-strip b{color:var(--ink-2);font-weight:600;letter-spacing:.04em;text-transform:none;font-size:12px}
+  .today-strip i{width:3px;height:3px;border-radius:50%;background:var(--dim-2);opacity:.55}
+  .hint-line{font-size:11.5px;color:var(--dim-2);margin-top:auto;padding-top:28px;letter-spacing:.02em}
+
+  /* ---------------- 卡片 ---------------- */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;margin-bottom:12px;backdrop-filter:blur(14px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.045);
+  }
+  .card-h{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px;gap:10px}
+  .card-h h3{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+  .card-h .hint{font-size:11px;color:var(--dim-2);letter-spacing:.02em}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  @media(min-width:600px){.grid{gap:10px}}
+  .stat{
+    padding:14px 15px;border-radius:14px;min-width:0;
+    background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+    border:1px solid var(--line-soft);
+  }
+  .stat .k{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim-2);
+    font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat .v{
+    font-size:clamp(20px,5.4vw,27px);font-weight:300;letter-spacing:-.02em;margin-top:7px;
+    font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;line-height:1.15;
+  }
+  .stat .v.accent{color:var(--blue-bright)}
+  .stat .v small{font-size:11px;font-weight:500;color:var(--dim);letter-spacing:.02em;margin-left:3px}
+  .stat.wide{grid-column:1/-1}
+
+  /* 柱状图 */
+  .chart{display:flex;align-items:flex-end;gap:5px;height:128px;margin-top:4px;position:relative}
+  .chart::after{content:"";position:absolute;left:0;right:0;bottom:20px;height:1px;background:rgba(255,255,255,.07)}
+  .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:0;position:relative}
+  .bar .fill{
+    border-radius:5px 5px 2px 2px;min-height:3px;
+    background:linear-gradient(180deg,rgba(169,199,255,.95),rgba(60,110,235,.55));
+    box-shadow:0 0 14px rgba(91,140,255,.28);
+    transition:height .5s cubic-bezier(.2,.8,.2,1);
+  }
+  .bar .fill.zero{background:rgba(255,255,255,.07);box-shadow:none}
+  .bar .fill.today{background:linear-gradient(180deg,#cfe0ff,#7ea8ff);box-shadow:0 0 20px rgba(140,175,255,.55)}
+  .bar .d{text-align:center;font-size:9.5px;color:var(--dim-2);margin-top:8px;white-space:nowrap;
+    letter-spacing:.02em;height:12px;overflow:hidden}
+  .bar .d.now{color:var(--blue-bright)}
+
+  /* 表格 */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim-2);
+    font-weight:600;text-align:left;padding:0 0 10px}
+  td{padding:11px 0;border-top:1px solid var(--line-soft);color:var(--ink-2)}
+  th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+  tr.best td{color:var(--ink)}
+  tr.best td:first-child{position:relative;padding-left:14px}
+  tr.best td:first-child::before{
+    content:"";position:absolute;left:0;top:50%;width:5px;height:5px;border-radius:50%;
+    background:var(--blue-bright);box-shadow:0 0 10px var(--blue);transform:translateY(-50%);
+  }
+  .note{font-size:11.5px;color:var(--dim);margin-top:14px;line-height:1.7}
+  .note b{color:var(--blue-bright);font-weight:600}
+
+  /* 历史 */
+  .sess{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line-soft)}
+  .sess:first-child{border-top:none}
+  .sess .dot{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.2);flex:none}
+  .sess.clean .dot{background:var(--blue-bright);box-shadow:0 0 10px rgba(120,170,255,.85)}
+  .sess.hot .dot{background:var(--amber);box-shadow:0 0 10px rgba(255,178,122,.7)}
+  .sess .main{flex:1;min-width:0}
+  .sess .t{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  .sess .m{font-size:11.5px;color:var(--dim-2);margin-top:3px;letter-spacing:.01em}
+  .sess .dur{font-size:14px;font-weight:500;color:var(--blue-bright);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .sess .del{border:none;background:transparent;color:var(--dim-2);font-size:16px;cursor:pointer;padding:2px 4px;
+    transition:color .2s;line-height:1}
+  .sess .del:hover{color:#ff7a7a}
+  .empty{color:var(--dim-2);font-size:12.5px;text-align:center;padding:22px 0;letter-spacing:.02em}
+
+  /* 数据页 */
+  .data-p{font-size:13px;color:var(--dim);line-height:1.85;margin-bottom:18px}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap}
+  .btn.sm{padding:10px 16px;font-size:12.5px;border-radius:999px}
+  .btn.danger{color:#ff8f8f;border-color:rgba(255,110,110,.3);background:rgba(255,90,90,.08)}
+  .btn.danger:hover{background:rgba(255,90,90,.16)}
+  .btn.ghost{color:var(--ink-2)}
+
+  /* toast / modal */
+  #toast{
+    position:fixed;left:50%;bottom:12%;transform:translate(-50%,10px);
+    background:rgba(18,22,32,.92);border:1px solid rgba(140,175,255,.28);
+    color:var(--ink);padding:12px 22px;border-radius:999px;font-size:13.5px;font-weight:500;
+    opacity:0;pointer-events:none;transition:.28s ease;z-index:99;
+    backdrop-filter:blur(14px);box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 30px rgba(91,140,255,.18);
+    max-width:82vw;text-align:center;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  #modal-mask{
+    position:fixed;inset:0;background:rgba(2,3,6,.72);backdrop-filter:blur(6px);
+    display:none;align-items:center;justify-content:center;z-index:100;padding:24px;
+  }
+  #modal-mask.show{display:flex}
+  #modal{
+    background:linear-gradient(180deg,#12151d,#0b0d13);border:1px solid var(--line);
+    border-radius:20px;padding:26px 22px;max-width:330px;width:100%;text-align:center;
+    box-shadow:0 24px 70px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.07);
+  }
+  #modal p{font-size:14px;line-height:1.8;color:var(--ink-2);margin-bottom:20px}
+  #modal b{color:var(--ink);font-weight:600}
+  #modal .btn-row{justify-content:center}
+  #modal .btn{flex:1;padding:13px 18px;font-size:14px}
+
+  footer{
+    margin-top:auto;padding-top:24px;text-align:center;font-size:10.5px;
+    letter-spacing:.12em;color:var(--dim-2);text-transform:uppercase;
+  }
+  /* 进场动画 */
+  .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){
+    .vortex,.orb{animation:none}
+    .reveal{opacity:1;transform:none;transition:none}
+  }
+  /* 小屏（手机）适当减负 */
+  @media(max-width:480px){
+    .grain{opacity:.22}
+    .orb.o2{display:none}
+    header{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+    .card{backdrop-filter:blur(8px)}
+  }
+</style>
+</head>
+<body>
+<div class="fx">
+  <div class="aura"></div>
+  <div class="aura a2"></div>
+  <div class="orb o1"></div>
+  <div class="orb o2"></div>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+</div>
+<div id="cursor-glow"></div>
+
+<div id="app">
+  <header>
+    <div class="brand"><span class="logo"></span>专注时钟<span class="tag">LOCAL</span></div>
+    <nav class="tabs">
+      <button id="tab-timer" class="on" onclick="switchTab('timer')">计时</button>
+      <button id="tab-stats" onclick="switchTab('stats')">统计</button>
+      <button id="tab-data" onclick="switchTab('data')">数据</button>
+    </nav>
+  </header>
+
+  <!-- ============ 计时 ============ -->
+  <section id="view-timer" class="view">
+    <div class="eyebrow">Focus Session</div>
+    <div class="sphere-wrap">
+      <span class="halo"></span>
+      <span class="orbit"><i class="sat"></i></span>
+      <div class="sphere">
+        <div class="clock" id="clock">00:00</div>
+        <div class="clock-label" id="clock-label"></div>
+      </div>
+    </div>
+    <input class="label-input" id="label-input" placeholder="这次学什么？（可不填）" maxlength="30">
+    <button class="cta" id="start-btn" onclick="startSession()">开始专注</button>
+    <div class="actions" id="running-row" style="display:none">
+      <button class="btn distraction" id="distract-btn" onclick="recordDistraction()">走神了 +1</button>
+      <button class="btn primary" onclick="askEnd()">结束</button>
+    </div>
+    <div class="dc" id="distraction-count"></div>
+    <div class="today-strip" id="today-strip"></div>
+    <div class="hint-line">走神时点一下即可记录，计时不会中断</div>
+  </section>
+
+  <!-- ============ 统计 ============ -->
+  <section id="view-stats" class="view" style="display:none">
+    <div class="card reveal">
+      <div class="card-h"><h3>Overview</h3><span class="hint">核心指标</span></div>
+      <div class="grid" id="stat-grid"></div>
+    </div>
+    <div class="card reveal">
+      <div class="card-h"><h3>Daily Focus</h3><span class="hint">最近 14 天</span></div>
+      <div class="chart" id="daily-chart"></div>
+    </div>
+    <div class="card reveal">
+      <div class="card-h"><h3>This Week</h3><span class="hint">对比上周</span></div>
+      <div class="grid" id="week-grid"></div>
+    </div>
+    <div class="card reveal">
+      <div class="card-h"><h3>Best Hours</h3><span class="hint">按平均时长排名</span></div>
+      <div id="bucket-table"></div>
+    </div>
+    <div class="card reveal">
+      <div class="card-h"><h3>Sessions</h3><span class="hint" id="sess-total"></span></div>
+      <div id="history-list"></div>
+    </div>
+  </section>
+
+  <!-- ============ 数据 ============ -->
+  <section id="view-data" class="view" style="display:none">
+    <div class="card reveal">
+      <div class="card-h"><h3>Data</h3><span class="hint">本地存储</span></div>
+      <p class="data-p">
+        所有记录只保存在这台设备上，不上传任何服务器。建议定期导出备份；
+        换设备或清理数据前请先导出，再在新设备导入。
+      </p>
+      <div class="btn-row">
+        <button class="btn ghost sm" onclick="exportData()">导出备份</button>
+        <button class="btn ghost sm" onclick="document.getElementById('import-file').click()">导入备份</button>
+        <button class="btn danger sm" onclick="clearAll()">清空数据</button>
+      </div>
+      <div class="grid" id="data-grid" style="margin-top:18px"></div>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(this)">
+    </div>
+  </section>
+
+  <footer>数据仅存本机 · 不上传云端</footer>
+</div>
+
+<div id="toast"></div>
+<div id="modal-mask"><div id="modal"><p id="modal-text"></p><div class="btn-row" id="modal-btns"></div></div></div>
+
+<script>
+'use strict';
+/* ================= 存储 ================= */
+const LS_SESSIONS = 'focustool.sessions';
+const LS_RUNNING  = 'focustool.running';
+const loadSessions = () => { try{ return JSON.parse(localStorage.getItem(LS_SESSIONS)) || []; }catch(e){ return []; } };
+const saveSessions = a => localStorage.setItem(LS_SESSIONS, JSON.stringify(a));
+const loadRunning  = () => { try{ return JSON.parse(localStorage.getItem(LS_RUNNING)); }catch(e){ return null; } };
+const saveRunning  = s => s ? localStorage.setItem(LS_RUNNING, JSON.stringify(s)) : localStorage.removeItem(LS_RUNNING);
+
+let running = loadRunning();
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,'0');
+
+function fmtClock(sec){
+  sec = Math.floor(sec);
+  const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+}
+function fmtLen(sec){
+  sec = Math.round(sec);
+  const h = Math.floor(sec/3600), m = Math.round(sec%3600/60);
+  if(h && m) return `${h}小时${m}分`; if(h) return `${h}小时`; if(m) return `${m}分钟`; return `${sec}秒`;
+}
+function fmtDate(ts){
+  const d = new Date(ts);
+  return `${d.getMonth()+1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 1600);
+}
+function modal(text, buttons){
+  $('modal-text').innerHTML = text;
+  const box = $('modal-btns'); box.innerHTML = '';
+  buttons.forEach(([txt, cls, fn]) => {
+    const b = document.createElement('button');
+    b.className = 'btn ' + cls; b.textContent = txt;
+    b.onclick = () => { hideModal(); fn && fn(); };
+    box.appendChild(b);
+  });
+  $('modal-mask').classList.add('show');
+}
+const hideModal = () => $('modal-mask').classList.remove('show');
+$('modal-mask').addEventListener('click', e => { if(e.target.id==='modal-mask') hideModal(); });
+
+/* ================= 计时 ================= */
+function startSession(){
+  running = { start: Date.now(), label: $('label-input').value.trim(), distractions: [] };
+  saveRunning(running);
+  renderTimer();
+  toast('开始专注 · 计时已启动');
+}
+function recordDistraction(){
+  if(!running) return;
+  const offset = Math.round((Date.now() - running.start)/1000);
+  running.distractions.push(offset);
+  saveRunning(running);
+  const n = running.distractions.length;
+  const prev = running.distractions[n-2];
+  const gap = prev !== undefined ? offset - prev : offset;
+  $('distraction-count').innerHTML = `本次已走神 <b>${n}</b> 次 · 距上次 ${fmtLen(gap)}`;
+  const btn = $('distract-btn');
+  btn.classList.remove('pulse'); void btn.offsetWidth; btn.classList.add('pulse');
+  toast(`已记录走神 #${n} · 计时继续`);
+}
+function askEnd(){
+  if(!running) return;
+  const dur = Math.round((Date.now() - running.start)/1000);
+  if(dur < 10){ toast('至少专注 10 秒才能记录'); return; }
+  modal(
+    `结束本次专注？<br><b style="font-size:20px;letter-spacing:-.02em">${fmtClock(dur)}</b><br>
+     <span style="font-size:12px;color:#7f8697">走神 ${running.distractions.length} 次</span>`,
+    [['继续专注','ghost',null],['结束','primary',endSession]]
+  );
+}
+function endSession(){
+  const dur = Math.round((Date.now() - running.start)/1000);
+  const rec = { start: running.start, end: Date.now(), dur, label: running.label, distractions: running.distractions };
+  const arr = loadSessions(); arr.push(rec); saveSessions(arr);
+  running = null; saveRunning(null);
+  renderTimer(); renderStats();
+  toast(`已记录 · ${fmtLen(dur)} / 走神 ${rec.distractions.length} 次`);
+  switchTab('stats');
+}
+function renderTodayStrip(){
+  const arr = loadSessions();
+  const today = dayStart(Date.now());
+  const t = arr.filter(x => isSameDay(x.start, today));
+  const dur = t.reduce((s,x)=>s+x.dur, 0);
+  const dis = t.reduce((s,x)=>s+x.distractions.length, 0);
+  $('today-strip').innerHTML = t.length
+    ? `今日 <b>${fmtLen(dur)}</b> <i></i> 走神 <b>${dis} 次</b>`
+    : `今日还没有记录`;
+}
+function renderTimer(){
+  const isRun = !!running;
+  document.body.classList.toggle('running', isRun);
+  renderTodayStrip();
+  $('start-btn').style.display = isRun ? 'none' : '';
+  $('running-row').style.display = isRun ? '' : 'none';
+  $('label-input').style.display = isRun ? 'none' : '';
+  if(isRun){
+    $('clock-label').textContent = running.label ? `正在专注 · ${running.label}` : '正在专注';
+    const n = running.distractions.length;
+    $('distraction-count').innerHTML = n
+      ? `本次已走神 <b>${n}</b> 次 · 计时未中断`
+      : '状态良好，还没走神';
+    $('clock').textContent = fmtClock((Date.now()-running.start)/1000);
+  }else{
+    $('clock').textContent = '00:00';
+    $('clock-label').textContent = '';
+    $('distraction-count').textContent = '';
+    $('label-input').value = '';
+  }
+}
+function tick(){
+  if(!running) return;
+  $('clock').textContent = fmtClock((Date.now() - running.start)/1000);
+}
+setInterval(tick, 500);
+
+/* ================= 统计 ================= */
+const dayStart = ts => { const d = new Date(ts); d.setHours(0,0,0,0); return d.getTime(); };
+const isSameDay = (ts, day) => dayStart(ts) === day;
+const BUCKETS = [
+  ['清晨 5–8',  5,  8],
+  ['上午 8–12', 8,  12],
+  ['下午 12–18',12, 18],
+  ['晚上 18–23',18, 23],
+  ['深夜 23–5', 23, 5],
+];
+function computeStats(){
+  const arr = loadSessions();
+  const sum = a => a.reduce((s,x)=>s+x.dur,0);
+  const disc = a => a.reduce((s,x)=>s+x.distractions.length,0);
+  const totalDur = sum(arr), totalDis = disc(arr);
+  const today = dayStart(Date.now());
+  const todayArr = arr.filter(x=>isSameDay(x.start,today));
+
+  const now = new Date(); const dow = (now.getDay()+6)%7;
+  const weekStart = dayStart(now) - dow*86400000;
+  const inWeek = (x, a, b) => x.start >= a && x.start < b;
+  const thisWeek = arr.filter(x=>inWeek(x, weekStart, weekStart+7*86400000));
+  const lastWeek = arr.filter(x=>inWeek(x, weekStart-7*86400000, weekStart));
+
+  const bucketRows = BUCKETS.map(([name,h1,h2]) => {
+    const ss = arr.filter(x => {
+      const h = new Date(x.start).getHours();
+      return h1 < h2 ? (h >= h1 && h < h2) : (h >= h1 || h < h2);
+    });
+    const d = sum(ss), dis = disc(ss);
+    return { name, n: ss.length, d, dis, avg: ss.length ? d/ss.length : 0, rate: d ? dis/(d/3600) : 0 };
+  }).filter(r => r.n > 0);
+
+  return { arr, totalDur, totalDis, todayDur: sum(todayArr), todayDis: disc(todayArr),
+    avgDur: arr.length ? totalDur/arr.length : 0,
+    disPerHour: totalDur ? totalDis/(totalDur/3600) : 0,
+    avgGap: arr.length ? totalDur/(totalDis + arr.length) : 0,
+    thisWeek, lastWeek, sum, disc, bucketRows };
+}
+function statCell(k, v, cls){ return `<div class="stat"><div class="k">${k}</div><div class="v ${cls||''}">${v}</div></div>`; }
+
+function renderStats(){
+  const s = computeStats();
+  $('stat-grid').innerHTML =
+    statCell('今日专注', fmtLen(s.todayDur), 'accent') +
+    statCell('平均专注', s.arr.length ? fmtLen(s.avgDur) : '—') +
+    statCell('走神频率', `${s.disPerHour.toFixed(1)}<small>次/时</small>`) +
+    statCell('平均走神间隔', s.arr.length ? fmtLen(s.avgGap) : '—') +
+    statCell('累计走神', `${s.totalDis}<small>次</small>`) +
+    statCell('累计专注', fmtLen(s.totalDur));
+
+  // 14 天
+  const days = Array.from({length:14}, (_,i) => dayStart(Date.now()) - (13-i)*86400000);
+  const mins = days.map(d => s.arr.filter(x=>isSameDay(x.start,d)).reduce((a,b)=>a+b.dur,0)/60);
+  const maxMin = Math.max(1, ...mins);
+  $('daily-chart').innerHTML = days.map((d,i)=>{
+    const dt = new Date(d), min = mins[i];
+    const h = min > 0 ? Math.max(4, Math.round(min/maxMin*100)) : 0;
+    const isToday = i === 13;
+    const showLabel = isToday || i % 2 === 0;
+    const txt = isToday ? '今天' : (showLabel ? `${dt.getMonth()+1}/${dt.getDate()}` : '');
+    return `<div class="bar" title="${dt.getMonth()+1}/${dt.getDate()} · ${fmtLen(min*60)}">
+      <div class="fill ${isToday?'today':''} ${min>0?'':'zero'}" style="height:${h}%"></div>
+      <div class="d ${isToday?'now':''}">${txt}</div></div>`;
+  }).join('');
+
+  // 周对比
+  const tw = s.sum(s.thisWeek), lw = s.sum(s.lastWeek);
+  const delta = lw ? Math.round((tw-lw)/lw*100) : (tw ? 100 : 0);
+  const deltaTxt = delta === 0 ? '持平' : (delta > 0 ? `+${delta}%` : `${delta}%`);
+  $('week-grid').innerHTML =
+    statCell('本周专注', fmtLen(tw), 'accent') +
+    statCell('上周专注', lw ? fmtLen(lw) : '—') +
+    statCell('本周次数', `${s.thisWeek.length}<small>次</small>`) +
+    statCell('环比上周', deltaTxt, delta >= 0 ? 'accent' : '');
+
+  // 最佳时段
+  if(s.bucketRows.length){
+    const sorted = [...s.bucketRows].sort((a,b)=>b.avg-a.avg);
+    const best = sorted[0].name;
+    $('bucket-table').innerHTML =
+      `<table><tr><th>时段</th><th class="num">场次</th><th class="num">平均时长</th><th class="num">走神率</th></tr>` +
+      sorted.map(r=>`<tr class="${r.name===best?'best':''}">
+        <td>${r.name}</td><td class="num">${r.n}</td>
+        <td class="num">${fmtLen(r.avg)}</td><td class="num">${r.rate.toFixed(1)}/时</td></tr>`).join('') +
+      `</table><p class="note">最专注的时段是 <b>${best}</b>，平均一口气专注 ${fmtLen(sorted[0].avg)}。</p>`;
+  }else{
+    $('bucket-table').innerHTML = '<div class="empty">专注几次之后，这里会告诉你状态最好的时段</div>';
+  }
+
+  // 历史
+  const hist = [...s.arr].sort((a,b)=>b.start-a.start).slice(0,50);
+  $('sess-total').textContent = s.arr.length ? `共 ${s.arr.length} 次` : '';
+  $('history-list').innerHTML = hist.length ? hist.map(x=>
+    `<div class="sess ${x.distractions.length === 0 ? 'clean' : (x.distractions.length >= 3 ? 'hot' : '')}">
+      <span class="dot"></span>
+      <div class="main">
+        <div class="t">${x.label || '未命名专注'}</div>
+        <div class="m">${fmtDate(x.start)} · 走神 ${x.distractions.length} 次</div>
+      </div>
+      <div class="dur">${fmtLen(x.dur)}</div>
+      <button class="del" data-i="${s.arr.indexOf(x)}" title="删除">×</button>
+    </div>`).join('')
+    : '<div class="empty">还没有记录，去专注一次吧</div>';
+  $('history-list').querySelectorAll('.del').forEach(b=>{
+    b.onclick = () => {
+      const idx = +b.dataset.i, rec = s.arr[idx];
+      modal(`删除这条记录？<br><b>${rec.label || '未命名'}</b> · ${fmtLen(rec.dur)}`,
+        [['取消','ghost',null],['删除','danger',()=>{
+          const a = loadSessions(); a.splice(idx,1); saveSessions(a); renderStats(); toast('已删除');
+        }]]);
+    };
+  });
+  observeReveals();
+}
+
+/* ================= 数据 ================= */
+function renderData(){
+  const arr = loadSessions();
+  const total = arr.reduce((s,x)=>s+x.dur,0);
+  const first = arr.length ? new Date(Math.min(...arr.map(x=>x.start))) : null;
+  $('data-grid').innerHTML =
+    statCell('记录条数', `${arr.length}<small>条</small>`) +
+    statCell('累计专注', arr.length ? fmtLen(total) : '—', 'accent') +
+    statCell('最早记录', first ? `${first.getMonth()+1}月${first.getDate()}日` : '—') +
+    statCell('最近记录', arr.length ? fmtDate(Math.max(...arr.map(x=>x.start))).split(' ')[0] : '—');
+}
+function exportData(){
+  const data = { app:'focus-tool', version:1, exportedAt:new Date().toISOString(), sessions: loadSessions() };
+  const d = new Date();
+  const fname = `专注时钟备份_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`;
+  const json = JSON.stringify(data, null, 2);
+  if(window.AndroidBridge && window.AndroidBridge.saveBackup){
+    try{ toast(window.AndroidBridge.saveBackup(json, fname)); }catch(e){ toast('导出失败：' + e); }
+    return;
+  }
+  if(window.pywebview && window.pywebview.api && window.pywebview.api.save_backup){
+    window.pywebview.api.save_backup(json, fname).then(r=>{
+      if(r && r.ok) toast('已保存到 ' + r.path);
+      else if(r && !r.cancelled) toast('保存失败，请重试');
+    });
+    return;
+  }
+  const blob = new Blob([json], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = fname; a.click();
+  URL.revokeObjectURL(a.href);
+  toast('已导出备份文件');
+}
+function importData(input){
+  const f = input.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const data = JSON.parse(r.result);
+      const inc = Array.isArray(data.sessions) ? data.sessions : (Array.isArray(data) ? data : null);
+      if(!inc) throw 0;
+      const valid = inc.filter(x => x && x.start && x.dur && Array.isArray(x.distractions));
+      if(!valid.length){ toast('文件里没有有效数据'); return; }
+      modal(`导入 ${valid.length} 条记录？<br><span style="font-size:12px;color:#7f8697">与现有数据合并，重复自动跳过</span>`,
+        [['取消','ghost',null],['导入','primary',()=>{
+          const cur = loadSessions(); const keys = new Set(cur.map(x=>x.start+'_'+x.dur));
+          let added = 0;
+          valid.forEach(x=>{ const k = x.start+'_'+x.dur; if(!keys.has(k)){ cur.push(x); keys.add(k); added++; } });
+          saveSessions(cur); renderStats(); renderData(); toast(`已导入 ${added} 条新记录`);
+        }]]);
+    }catch(e){ toast('文件格式不对，导入失败'); }
+    input.value = '';
+  };
+  r.readAsText(f);
+}
+function clearAll(){
+  modal('<b style="color:#ff8f8f">清空全部数据？</b><br>所有专注记录将被删除且无法恢复，建议先导出备份。',
+    [['取消','ghost',null],['清空','danger',()=>{
+      localStorage.removeItem(LS_SESSIONS); renderStats(); renderData(); toast('已清空全部数据');
+    }]]);
+}
+
+/* ================= 交互 & 动效 ================= */
+function switchTab(name){
+  ['timer','stats','data'].forEach(t=>{
+    $('view-'+t).style.display = t===name ? '' : 'none';
+    $('tab-'+t).classList.toggle('on', t===name);
+  });
+  window.scrollTo({top:0, behavior:'instant'});
+  if(name==='stats') renderStats();
+  if(name==='data'){ renderData(); observeReveals(); }
+}
+let io = null;
+function observeReveals(){
+  if(!('IntersectionObserver' in window)) return;
+  if(!io){
+    io = new IntersectionObserver(es=>{
+      es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, {threshold:.12});
+  }
+  document.querySelectorAll('.reveal:not(.in)').forEach(el=>io.observe(el));
+}
+/* 鼠标光晕（仅桌面） */
+(()=>{
+  const g = $('cursor-glow');
+  if(!window.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+  let tx = innerWidth/2, ty = innerHeight/2, cx = tx, cy = ty;
+  addEventListener('pointermove', e=>{ tx = e.clientX; ty = e.clientY; }, {passive:true});
+  (function follow(){
+    cx += (tx-cx)*0.12; cy += (ty-cy)*0.12;
+    g.style.transform = `translate(${cx-210}px,${cy-210}px)`;
+    requestAnimationFrame(follow);
+  })();
+})();
+
+/* ================= 启动 ================= */
+renderTimer();
+renderStats();
+observeReveals();
+if(location.hash === '#stats') switchTab('stats');
+if(location.hash === '#data') switchTab('data');
+</script>
+</body>
+</html>
