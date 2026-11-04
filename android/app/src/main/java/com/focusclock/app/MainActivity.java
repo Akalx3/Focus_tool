@@ -37,18 +37,16 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         Window w = getWindow();
-        w.setStatusBarColor(Color.parseColor("#f4f5fa"));
-        w.setNavigationBarColor(Color.parseColor("#f4f5fa"));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            }
-            w.getDecorView().setSystemUiVisibility(flags);
+        w.setStatusBarColor(Color.parseColor("#040507"));
+        w.setNavigationBarColor(Color.parseColor("#040507"));
+        // 深色界面：状态栏/导航栏用浅色图标（不加 LIGHT_* 标志）
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            w.getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
         }
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#f4f5fa"));
+        webView.setBackgroundColor(Color.parseColor("#040507"));
         setContentView(webView);
 
         WebSettings s = webView.getSettings();

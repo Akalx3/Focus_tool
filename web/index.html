@@ -7,6 +7,7 @@
 <title>专注时钟</title>
 <style>
   :root{
+    color-scheme:dark;
     --bg:#040507;
     --ink:#f4f6fb;
     --ink-2:#c7cbd8;
@@ -25,6 +26,8 @@
     --font:"Inter","SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{scrollbar-width:none}
+  ::-webkit-scrollbar{width:0;height:0;display:none}
   html,body{min-height:100%}
   body{
     background:var(--bg);color:var(--ink);font-family:var(--font);
@@ -70,7 +73,7 @@
   #app{
     position:relative;z-index:2;width:100%;max-width:620px;
     padding:calc(20px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));
-    display:flex;flex-direction:column;min-height:100vh;
+    display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;
   }
   header{
     position:sticky;top:0;z-index:20;
@@ -96,8 +99,9 @@
   }
   .tabs{
     display:flex;gap:4px;padding:5px;border-radius:14px;
-    background:rgba(255,255,255,.035);border:1px solid var(--line);
+    background:rgba(9,11,16,.62);border:1px solid var(--line-soft);
     backdrop-filter:blur(12px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
   }
   .tabs button{
     flex:1;border:none;background:transparent;color:var(--dim);
@@ -346,6 +350,25 @@
     .orb.o2{display:none}
     header{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
     .card{backdrop-filter:blur(8px)}
+  }
+  /* 矮窗口紧凑模式：计时页一屏放下，不需要滚动 */
+  @media(max-height:780px){
+    header{gap:10px;padding-bottom:8px;margin-bottom:8px}
+    .sphere-wrap{width:min(60vmin,230px);height:min(60vmin,230px);margin:2px 0 16px}
+    .halo,.orbit{inset:-26px}
+    .clock{font-size:clamp(40px,13vmin,56px)}
+    .clock-label{margin-top:8px}
+    .label-input{padding:11px 18px;margin-bottom:12px}
+    .cta{padding:13px 38px;font-size:15px}
+    .btn{padding:12px 22px;font-size:14px}
+    .dc{margin-top:12px}
+    .today-strip{margin-top:14px}
+    .hint-line{padding-top:14px}
+    #view-timer{padding-top:0}
+  }
+  @media(max-height:600px){
+    .sphere-wrap{width:min(52vmin,190px);height:min(52vmin,190px)}
+    footer{display:none}
   }
 </style>
 </head>

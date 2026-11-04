@@ -49,10 +49,10 @@ def main():
     webview.create_window(
         APP_TITLE,
         url=asset("web", "index.html"),
-        width=470,
-        height=860,
-        min_size=(360, 560),
-        background_color="#f4f5fa",
+        width=480,
+        height=880,
+        min_size=(380, 560),
+        background_color="#040507",
         js_api=Api(),
         text_select=False,
     )
