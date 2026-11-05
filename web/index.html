@@ -69,6 +69,36 @@
   }
   @media(hover:hover) and (pointer:fine){#cursor-glow{opacity:1}}
 
+  /* ---------------- 自定义标题栏（仅桌面 exe 显示） ---------------- */
+  #titlebar{
+    display:none;position:fixed;top:0;left:0;right:0;height:38px;z-index:60;
+    background:linear-gradient(180deg,rgba(4,5,7,.92),rgba(4,5,7,.6));
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--line-soft);
+  }
+  body.desktop #titlebar{display:flex}
+  .tb-drag{
+    flex:1;height:100%;display:flex;align-items:center;gap:9px;
+    padding-left:16px;user-select:none;
+  }
+  .tb-dot{
+    width:8px;height:8px;border-radius:50%;flex:none;
+    background:radial-gradient(circle at 34% 30%,#5b8cff,#0a0d14 75%);
+    box-shadow:0 0 10px rgba(91,140,255,.6);
+  }
+  .tb-title{font-size:11.5px;font-weight:600;letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
+  .tb-btns{display:flex;align-items:center;gap:2px;padding-right:6px;height:100%}
+  .tb-btn{
+    width:36px;height:27px;border:none;border-radius:7px;background:transparent;
+    color:var(--dim);font-size:14px;cursor:pointer;font-family:var(--font);
+    display:flex;align-items:center;justify-content:center;transition:.15s;
+  }
+  .tb-btn:hover{background:rgba(255,255,255,.08);color:var(--ink)}
+  .tb-close:hover{background:rgba(235,87,87,.9);color:#fff}
+  body.desktop #app{padding-top:calc(52px + env(safe-area-inset-top))}
+  body.desktop header{top:38px;padding-top:12px;padding-bottom:10px;margin-bottom:12px}
+  body.desktop .brand{display:none}   /* 标题栏已有应用名，避免重复 */
+
   /* ---------------- 布局 ---------------- */
   #app{
     position:relative;z-index:2;width:100%;max-width:620px;
@@ -382,6 +412,14 @@
   <div class="grain"></div>
 </div>
 <div id="cursor-glow"></div>
+
+<div id="titlebar">
+  <div class="tb-drag pywebview-drag-region"><span class="tb-dot"></span><span class="tb-title">专注时钟</span></div>
+  <div class="tb-btns">
+    <button class="tb-btn" id="tb-min" title="最小化">–</button>
+    <button class="tb-btn tb-close" id="tb-close" title="关闭">✕</button>
+  </div>
+</div>
 
 <div id="app">
   <header>
@@ -794,6 +832,23 @@ function observeReveals(){
     g.style.transform = `translate(${cx-210}px,${cy-210}px)`;
     requestAnimationFrame(follow);
   })();
+})();
+
+/* ================= 桌面壳（pywebview）标题栏 ================= */
+(() => {
+  const enable = () => {
+    if(!window.pywebview || !window.pywebview.api) return false;
+    document.body.classList.add('desktop');
+    $('tb-min').onclick   = () => pywebview.api.win_minimize();
+    $('tb-close').onclick = () => pywebview.api.win_close();
+    return true;
+  };
+  if(enable()) return;
+  // 桌面壳的 API 注入时机不确定，轮询等待（浏览器/安卓里永远不会命中）
+  let n = 0;
+  const t = setInterval(() => {
+    if(enable() || ++n > 40) clearInterval(t);
+  }, 100);
 })();
 
 /* ================= 启动 ================= */

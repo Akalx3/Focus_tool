@@ -11,9 +11,12 @@ APP_TITLE = "专注时钟"
 
 
 def asset(*parts):
-    """兼容 PyInstaller 打包后的资源路径"""
+    """兼容 PyInstaller 打包后的资源路径；开发时回退到项目根目录"""
     base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
-    return os.path.join(base, *parts)
+    p = os.path.join(base, *parts)
+    if not os.path.exists(p):
+        p = os.path.join(os.path.dirname(base), *parts)
+    return p
 
 
 def storage_dir():
@@ -45,14 +48,33 @@ class Api:
             return {"ok": False, "error": str(e)}
 
 
+    def win_minimize(self):
+        """自定义标题栏：最小化"""
+        try:
+            webview.windows[0].minimize()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def win_close(self):
+        """自定义标题栏：关闭"""
+        try:
+            webview.windows[0].destroy()
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def main():
+    # WebView2 会缓存 file:// 页面，加时间戳参数确保每次拿到最新界面
+    url = f"{asset('web', 'index.html')}?v={int(datetime.datetime.now().timestamp())}"
     webview.create_window(
         APP_TITLE,
-        url=asset("web", "index.html"),
+        url=url,
         width=480,
         height=880,
         min_size=(380, 560),
         background_color="#040507",
+        frameless=True,      # 去掉系统标题栏
+        easy_drag=False,     # 只允许标题栏区域拖拽
         js_api=Api(),
         text_select=False,
     )
