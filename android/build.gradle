@@ -1,0 +1,4 @@
+// 顶层构建脚本：小酒窝时钟（Android Studio 可直接打开本目录）
+plugins {
+    id 'com.android.application' version '8.13.2' apply false
+}

@@ -70,6 +70,21 @@ cd android && bash build.sh
 
 签名密钥在 `android/keystore/focusclock.jks`（密码 `focusclock`）。**别删**：以后升级必须用同一把钥匙，否则只能卸载重装、数据丢失。
 
+### 用 Android Studio 打开（推荐）
+
+`android/` 目录本身就是标准的 Gradle 工程（AGP 8.13.2 + Gradle 8.13），可以直接在 Android Studio 里打开：
+
+1. Android Studio → **Open** → 选择 `focus_tool/android` 文件夹（不是 `app`），等待 Gradle Sync 完成。
+2. 点击工具栏 ▶ Run，选真机或模拟器即可安装运行（调试包与正式包都用 `keystore/focusclock.jks` 签名，可直接覆盖旧版、不丢数据）。
+3. 改完 `web/index.html` 后无需手动复制：`app/build.gradle` 里的 `syncWebAssets` 任务会在每次构建前自动把核心界面同步进 `app/src/main/assets/index.html`。
+4. 构建正式包：**Build → Build App Bundle(s) / APK(s) → Build APK(s)**，产物在 `android/app/build/outputs/apk/release/app-release.apk`；也可以命令行 `cd android && ./gradlew assembleRelease`。
+
+注意事项：
+
+- **Gradle JDK 必须选 17**（Gradle 8.13 不支持 JDK 25）。本机 `.idea/gradle.xml` 已预设为 `jbr-17`；如果 Sync 报 `Unsupported class file major version 69` 之类的错，到 **Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK** 改成 `jbr-17` 或任意 JDK 17 即可。
+- `android/local.properties`（记录本机 SDK 路径）和 `.idea/` 是每台电脑自己的配置，已被 `.gitignore` 忽略，首次打开时 Studio 会自动生成 `local.properties`。
+- `build.sh` 仍然可用，它不依赖 Gradle，直接用 SDK 命令行工具打包，输出到 `android/dist/小酒窝时钟-1.0.apk`。两种方式共用同一把签名钥匙。
+
 ## 改界面
 
 所有界面逻辑都在 `web/index.html` 一个文件里（原生 JS，无依赖）。改完：

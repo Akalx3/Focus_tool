@@ -22,10 +22,18 @@ mkdir -p build/classes build/dex dist
 "$BT/aapt2.exe" compile --dir app/src/main/res -o build/res.zip
 
 echo "==> 3/7 链接资源与清单"
+# 清单里不写 package（Android Studio / AGP 8 要求由 build.gradle 的 namespace 指定），
+# 这里给命令行 aapt2 生成一份带 package 的临时清单
+python - <<'PY'
+s = open('app/src/main/AndroidManifest.xml', encoding='utf-8').read()
+s = s.replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android">',
+              '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.focusclock.app">', 1)
+open('build/AndroidManifest.xml', 'w', encoding='utf-8').write(s)
+PY
 "$BT/aapt2.exe" link \
   -o build/base.apk \
   -I "$AJ" \
-  --manifest app/src/main/AndroidManifest.xml \
+  --manifest build/AndroidManifest.xml \
   -R build/res.zip \
   -A app/src/main/assets \
   --min-sdk-version 24 \

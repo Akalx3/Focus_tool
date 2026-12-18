@@ -1,0 +1,59 @@
+// 小酒窝时钟 - 应用模块
+// 纯原生 WebView 壳，不依赖任何第三方库。
+plugins {
+    id 'com.android.application'
+}
+
+// 每次构建前把核心界面 web/index.html 同步进 assets，保证 APK 内是最新界面
+tasks.register('syncWebAssets', Copy) {
+    from rootProject.file('../web/index.html')
+    into layout.projectDirectory.dir('src/main/assets')
+}
+
+android {
+    namespace 'com.focusclock.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.focusclock.app'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // 与 build.sh 共用同一把签名钥匙（android/keystore/focusclock.jks），
+    // 因此 Android Studio 编译出的 APK 可以直接覆盖安装、不丢数据。
+    signingConfigs {
+        release {
+            storeFile rootProject.file('keystore/focusclock.jks')
+            storePassword 'focusclock'
+            keyAlias 'focusclock'
+            keyPassword 'focusclock'
+        }
+    }
+
+    buildTypes {
+        debug {
+            // 调试包也使用正式签名，方便直接覆盖手机上已安装的正式版
+            signingConfig signingConfigs.release
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig = false
+    }
+}
+
+tasks.named('preBuild') {
+    dependsOn 'syncWebAssets'
+}

@@ -4,6 +4,14 @@ android/keystore/
 *.jks
 *.keystore
 
+# ---- Android Studio / Gradle 本机缓存 ----
+.gradle/
+/android/.gradle/
+/android/app/build/
+/android/local.properties
+android/.idea/
+*.iml
+
 # ---- 构建产物（体积大，可用 Releases 分发）----
 /dist/
 /android/dist/
