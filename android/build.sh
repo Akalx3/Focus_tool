@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 专注时钟 - 安卓 APK 构建脚本（不依赖 Gradle，直接用 SDK 里的命令行工具）
+# 小酒窝时钟 - 安卓 APK 构建脚本（不依赖 Gradle，直接用 SDK 里的命令行工具）
 set -euo pipefail
 
 SDK="${ANDROID_HOME:-${LOCALAPPDATA:-$HOME/AppData/Local}/Android/Sdk}"
@@ -69,7 +69,7 @@ if [ ! -f "$KS" ]; then
   echo "    密钥已生成：$KS（密码 focusclock，请勿丢失，否则无法覆盖安装升级）"
 fi
 
-OUT="dist/专注时钟-1.0.apk"
+OUT="dist/小酒窝时钟-1.0.apk"
 java -jar "$BT/lib/apksigner.jar" sign \
   --ks "$KS" --ks-pass pass:focusclock --key-pass pass:focusclock \
   --out "$OUT" build/aligned.apk

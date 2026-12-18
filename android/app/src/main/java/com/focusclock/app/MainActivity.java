@@ -37,8 +37,8 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         Window w = getWindow();
-        w.setStatusBarColor(Color.parseColor("#040507"));
-        w.setNavigationBarColor(Color.parseColor("#040507"));
+        w.setStatusBarColor(Color.parseColor("#08090d"));
+        w.setNavigationBarColor(Color.parseColor("#08090d"));
         // 深色界面：状态栏/导航栏用浅色图标（不加 LIGHT_* 标志）
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             w.getDecorView().setSystemUiVisibility(
@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
         }
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#040507"));
+        webView.setBackgroundColor(Color.parseColor("#08090d"));
         setContentView(webView);
 
         WebSettings s = webView.getSettings();
@@ -119,10 +119,11 @@ public class MainActivity extends Activity {
         public String saveBackup(String json, String filename) {
             try {
                 byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+                boolean isCsv = filename != null && filename.toLowerCase().endsWith(".csv");
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     ContentValues cv = new ContentValues();
                     cv.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
-                    cv.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                    cv.put(MediaStore.MediaColumns.MIME_TYPE, isCsv ? "text/csv" : "application/json");
                     cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
                     Uri uri = getContentResolver()
                             .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
