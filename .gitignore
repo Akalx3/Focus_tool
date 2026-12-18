@@ -22,6 +22,7 @@ android/.idea/
 
 # ---- 工具缓存 ----
 .workbuddy/
+searched-images/
 .preview/
 __pycache__/
 *.pyc
