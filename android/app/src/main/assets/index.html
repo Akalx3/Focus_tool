@@ -65,7 +65,7 @@
   }
   body.running .aura.a2{opacity:.92;animation-duration:8s}
   .orb{position:absolute;pointer-events:none;display:none}
-  @media(min-width:1280px){
+  @media(min-width:960px){
     .orb{display:block}
     .orb.o1{
       right:calc(50% + 332px);top:50%;
@@ -195,6 +195,30 @@
   }
   .tb-btn:hover{background:rgba(247,241,226,.14);color:var(--txt)}
   .tb-close:hover{background:var(--mag);color:var(--ink)}
+  .tb-drag{cursor:move}
+  body.win-dragging, body.win-dragging *{cursor:grabbing !important;user-select:none !important}
+  /* 等比例缩放手柄（仅桌面壳还原窗口时出现）与尺寸浮标 */
+  #win-grips{display:none;position:fixed;inset:0;z-index:64;pointer-events:none}
+  body.desktop:not(.win-max):not(.is-fs) #win-grips{display:block}
+  .wrg{position:absolute;display:block;pointer-events:auto;touch-action:none;background:transparent}
+  .wrg-n{left:14px;right:14px;top:0;height:5px;cursor:ns-resize}
+  .wrg-s{left:14px;right:14px;bottom:0;height:5px;cursor:ns-resize}
+  .wrg-w{top:14px;bottom:14px;left:0;width:5px;cursor:ew-resize}
+  .wrg-e{top:14px;bottom:14px;right:0;width:5px;cursor:ew-resize}
+  .wrg-nw{left:0;top:0;width:14px;height:14px;cursor:nwse-resize}
+  .wrg-ne{right:0;top:0;width:14px;height:14px;cursor:nesw-resize}
+  .wrg-sw{left:0;bottom:0;width:14px;height:14px;cursor:nesw-resize}
+  .wrg-se{right:0;bottom:0;width:14px;height:14px;cursor:nwse-resize}
+  #win-size{
+    position:fixed;left:50%;top:48px;z-index:80;pointer-events:none;
+    transform:translate(-50%,-6px);opacity:0;white-space:nowrap;
+    padding:5px 12px;border-radius:9px;border:2px solid var(--go);
+    background:rgba(11,13,16,.94);color:var(--go);
+    font-size:11.5px;font-weight:900;letter-spacing:.08em;font-style:normal;
+    box-shadow:3px 3px 0 rgba(0,0,0,.55),0 0 18px rgba(166,255,63,.25);
+    transition:opacity .16s ease,transform .16s ease;
+  }
+  body.win-sizing #win-size{opacity:1;transform:translate(-50%,0)}
   body.desktop #app{padding-top:calc(52px + env(safe-area-inset-top))}
   body.desktop header{top:38px;padding-top:12px;padding-bottom:10px;margin-bottom:12px}
   body.desktop .brand{display:none}
@@ -717,7 +741,7 @@
 <div id="cursor-glow"></div>
 
 <div id="titlebar">
-  <div class="tb-drag pywebview-drag-region"><span class="tb-dot"></span><span class="tb-title">小酒窝时钟</span></div>
+  <div class="tb-drag"><span class="tb-dot"></span><span class="tb-title">小酒窝时钟</span></div>
   <div class="tb-btns">
     <button class="tb-btn" id="tb-min" title="最小化" aria-label="最小化">–</button>
     <button class="tb-btn" id="tb-max" title="还原" aria-label="最大化或还原"><svg class="ic-max" viewBox="0 0 12 12"><rect x="1.8" y="1.8" width="8.4" height="8.4"/></svg><svg class="ic-restore" viewBox="0 0 12 12"><rect x="1.4" y="3.4" width="7" height="7"/><path d="M3.8 3.4V1.6h6.6v6.6H8.6"/></svg></button>
@@ -725,6 +749,17 @@
     <button class="tb-btn tb-close" id="tb-close" title="关闭" aria-label="关闭">✕</button>
   </div>
 </div>
+<div id="win-grips" aria-hidden="true">
+  <i class="wrg wrg-n" data-dir="n"></i>
+  <i class="wrg wrg-s" data-dir="s"></i>
+  <i class="wrg wrg-w" data-dir="w"></i>
+  <i class="wrg wrg-e" data-dir="e"></i>
+  <i class="wrg wrg-nw" data-dir="nw"></i>
+  <i class="wrg wrg-ne" data-dir="ne"></i>
+  <i class="wrg wrg-sw" data-dir="sw"></i>
+  <i class="wrg wrg-se" data-dir="se"></i>
+</div>
+<div id="win-size" aria-hidden="true"></div>
 
 <div id="app">
   <header>
@@ -1495,38 +1530,291 @@ function observeReveals(){
   })();
 })();
 
-/* ================= 桌面壳（pywebview）标题栏 ================= */
+/* ================= 桌面壳（pywebview）标题栏、移动与等比例缩放 ================= */
 (() => {
-  let isMaximized = true;   // 桌面端默认启动为最大化
+  const api = () => (window.pywebview && window.pywebview.api) ? window.pywebview.api : null;
+  const MIN_W = 640;
+  const FALLBACK_RATIO = 1080 / 675;
+  let isMaximized = true;      // 桌面端默认启动为最大化
   let isFullscreen = false;
+  let ratio = FALLBACK_RATIO;  // 还原窗口的高宽比（等比例缩放的基准）
+  let normalW = 1080, normalH = 675;
+  let dragging = false, sizing = false;
+
   const syncTb = () => {
     document.body.classList.toggle('win-max', isMaximized);
     document.body.classList.toggle('is-fs', isFullscreen);
     $('tb-max').title = isMaximized ? '还原' : '最大化';
     $('tb-fs').title  = isFullscreen ? '退出全屏 (Esc)' : '全屏 (F11)';
   };
-  const toggleMax = () => {
-    if(isFullscreen || !window.pywebview || !window.pywebview.api) return;
-    isMaximized = !isMaximized;
-    try{ isMaximized ? pywebview.api.win_maximize() : pywebview.api.win_restore(); }catch(e){}
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const workArea = () => ({
+    left: Number.isFinite(screen.availLeft) ? screen.availLeft : 0,
+    top: Number.isFinite(screen.availTop) ? screen.availTop : 0,
+    width: screen.availWidth || innerWidth,
+    height: screen.availHeight || innerHeight,
+  });
+
+  // ---- 带节流的窗口定位：同一时间只发一次，只保留最新目标 ----
+  let sendInFlight = false, queuedBounds = null, rafId = 0;
+  const flushBounds = () => {
+    rafId = 0;
+    if(sendInFlight || !queuedBounds) return;
+    const a = api();
+    if(!a || typeof a.win_set_bounds !== 'function') return;
+    const b = queuedBounds; queuedBounds = null;
+    sendInFlight = true;
+    let p = null;
+    try{ p = a.win_set_bounds(b.x, b.y, b.w, b.h); }catch(e){}
+    Promise.resolve(p).catch(()=>{}).finally(() => {
+      sendInFlight = false;
+      if(queuedBounds && !rafId) rafId = requestAnimationFrame(flushBounds);
+    });
+  };
+  const queueBounds = (x, y, w, h) => {
+    queuedBounds = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
+    if(!rafId) rafId = requestAnimationFrame(flushBounds);
+  };
+  const getBounds = async () => {
+    const a = api();
+    if(a && typeof a.win_get_bounds === 'function'){
+      try{
+        const b = await a.win_get_bounds();
+        if(b && b.ok) return b;
+      }catch(e){}
+    }
+    return { ok: true, x: window.screenX, y: window.screenY, w: window.outerWidth || innerWidth, h: window.outerHeight || innerHeight, maximized: isMaximized };
+  };
+  const refreshState = async () => {
+    const b = await getBounds();
+    if(!b || !b.ok) return;
+    if(!isFullscreen){
+      isMaximized = !!b.maximized;
+      if(!isMaximized && !sizing && b.w > 0 && b.h > 0){
+        normalW = b.w; normalH = b.h;
+        ratio = b.w / b.h;
+      }
+    }
     syncTb();
   };
-  const toggleFs = () => {
-    if(!window.pywebview || !window.pywebview.api || typeof pywebview.api.win_fullscreen !== 'function') return;
+  const showSize = (w, h) => {
+    const el = $('win-size');
+    if(el) el.textContent = `${Math.round(w)} × ${Math.round(h)} · 等比例 ${ratio.toFixed(2)}`;
+    document.body.classList.add('win-sizing');
+    clearTimeout(showSize._t);
+    showSize._t = setTimeout(() => document.body.classList.remove('win-sizing'), 1000);
+  };
+  let lastRefresh = 0;
+  const scheduleRefresh = () => {
+    if(dragging || sizing) return;
+    const now = Date.now();
+    const wait = Math.max(0, 120 - (now - lastRefresh));
+    lastRefresh = now + wait;
+    clearTimeout(scheduleRefresh._t);
+    scheduleRefresh._t = setTimeout(refreshState, wait);
+  };
+
+  // ---- 标题栏拖动移动窗口（最大化时拖动会先还原到光标位置） ----
+  const restoreForDrag = (st) => {
+    const wa = workArea();
+    const r = ratio || FALLBACK_RATIO;
+    let w = Math.min(normalW || 1080, wa.width * 0.9);
+    let h = w / r;
+    if(h > wa.height * 0.9){ h = wa.height * 0.9; w = h * r; }
+    const mb = st.maxBounds;
+    const originX = mb ? mb.x : window.screenX;
+    const originW = mb ? mb.w : (window.outerWidth || wa.width);
+    const relX = clamp((st.sx - originX) / Math.max(1, originW), 0.1, 0.9);
+    const nx = clamp(st.sx - relX * w, wa.left, wa.left + wa.width - w);
+    const ny = clamp(st.sy - 19, wa.top, wa.top + wa.height - h);
+    st.bounds = { x: nx, y: ny, w: Math.round(w), h: Math.round(h) };
+    st.grabDX = st.sx - nx;
+    st.grabDY = st.sy - ny;
+    isMaximized = false;
+    normalW = st.bounds.w; normalH = st.bounds.h;
+    syncTb();
+    queueBounds(nx, ny, st.bounds.w, st.bounds.h);
+  };
+  const applyDrag = (st) => {
+    if(!st.bounds) return;
+    const b = st.bounds;
+    const wa = workArea();
+    let nx = st.latestX - st.grabDX;
+    let ny = st.latestY - st.grabDY;
+    nx = clamp(nx, wa.left - b.w + 160, wa.left + wa.width - 160);
+    ny = clamp(ny, wa.top, wa.top + wa.height - 40);
+    queueBounds(nx, ny, b.w, b.h);
+  };
+  const startWindowDrag = (e) => {
+    const a = api();
+    if(e.button !== 0 || isFullscreen || !a || typeof a.win_set_bounds !== 'function') return;
+    e.preventDefault();
+    const st = {
+      sx: e.screenX, sy: e.screenY, latestX: e.screenX, latestY: e.screenY,
+      pointerId: e.pointerId,
+      started: false, done: false, bounds: null, fromMax: isMaximized, maxBounds: null,
+    };
+    dragging = true;
+    if(st.fromMax && typeof a.win_get_bounds === 'function'){
+      getBounds().then(b => { if(!st.done && b && b.ok) st.maxBounds = b; }).catch(()=>{});
+    }
+    const onMove = (ev) => {
+      if(st.done) return;
+      if(st.pointerId !== undefined && ev.pointerId !== undefined && ev.pointerId !== st.pointerId) return;
+      st.latestX = ev.screenX; st.latestY = ev.screenY;
+      if(!st.started){
+        if(Math.hypot(st.latestX - st.sx, st.latestY - st.sy) < 4) return;
+        st.started = true;
+        document.body.classList.add('win-dragging');
+        if(st.fromMax){
+          restoreForDrag(st);
+        }else{
+          getBounds().then(b => {
+            if(st.done || !b || !b.ok) return;
+            if(b.maximized){
+              st.fromMax = true;
+              restoreForDrag(st);
+            }else{
+              st.bounds = { x: b.x, y: b.y, w: b.w, h: b.h };
+              st.grabDX = st.sx - b.x;
+              st.grabDY = st.sy - b.y;
+            }
+            applyDrag(st);
+          });
+        }
+      }
+      applyDrag(st);
+    };
+    const onEnd = (ev) => {
+      if(st.done) return;
+      if(ev && st.pointerId !== undefined && ev.pointerId !== undefined && ev.pointerId !== st.pointerId) return;
+      st.done = true;
+      dragging = false;
+      document.body.classList.remove('win-dragging');
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      if(st.started) setTimeout(refreshState, 30);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+  };
+
+  // ---- 8 个边/角手柄：拖动时保持窗口高宽比不变（等比例缩放） ----
+  const applyResize = (st) => {
+    if(!st.bounds) return;
+    const b = st.bounds, r = st.ratio, dir = st.dir;
+    const dx = st.latestX - st.sx, dy = st.latestY - st.sy;
+    const wa = workArea();
+    let w;
+    if(dir === 'e' || dir === 'w'){
+      w = dir === 'e' ? b.w + dx : b.w - dx;
+    }else if(dir === 'n' || dir === 's'){
+      w = (dir === 's' ? b.h + dy : b.h - dy) * r;
+    }else{
+      const wH = dir.indexOf('e') >= 0 ? b.w + dx : b.w - dx;
+      const wV = dir.indexOf('n') >= 0 ? (b.h - dy) * r : (b.h + dy) * r;
+      w = Math.abs(wH - b.w) >= Math.abs(wV - b.w) ? wH : wV;
+    }
+    const maxW = Math.max(MIN_W, Math.min(wa.width, wa.height * r));
+    w = clamp(w, MIN_W, maxW);
+    const h = w / r;
+    let x, y;
+    if(dir === 'e'){ x = b.x; y = b.y - (h - b.h) / 2; }
+    else if(dir === 'w'){ x = b.x + b.w - w; y = b.y - (h - b.h) / 2; }
+    else if(dir === 's'){ x = b.x - (w - b.w) / 2; y = b.y; }
+    else if(dir === 'n'){ x = b.x - (w - b.w) / 2; y = b.y + b.h - h; }
+    else if(dir === 'se'){ x = b.x; y = b.y; }
+    else if(dir === 'sw'){ x = b.x + b.w - w; y = b.y; }
+    else if(dir === 'ne'){ x = b.x; y = b.y + b.h - h; }
+    else { x = b.x + b.w - w; y = b.y + b.h - h; } // nw
+    x = clamp(x, wa.left, wa.left + wa.width - w);
+    y = clamp(y, wa.top, wa.top + wa.height - h);
+    queueBounds(x, y, w, h);
+    showSize(w, h);
+  };
+  const CURSORS = { n:'ns-resize', s:'ns-resize', e:'ew-resize', w:'ew-resize', nw:'nwse-resize', se:'nwse-resize', ne:'nesw-resize', sw:'nesw-resize' };
+  const startResize = (e, dir) => {
+    const a = api();
+    if(e.button !== 0 || isFullscreen || isMaximized || !a || typeof a.win_set_bounds !== 'function') return;
+    e.preventDefault();
+    e.stopPropagation();
+    const st = { dir, sx: e.screenX, sy: e.screenY, latestX: e.screenX, latestY: e.screenY, pointerId: e.pointerId, bounds: null, ratio: ratio, done: false };
+    sizing = true;
+    document.body.style.cursor = CURSORS[dir] || '';
+    document.body.classList.add('win-sizing');
+    showSize(normalW, normalH);
+    try{ if(e.target && e.target.setPointerCapture) e.target.setPointerCapture(e.pointerId); }catch(_){}
+    const cleanup = () => {
+      sizing = false;
+      document.body.style.cursor = '';
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      setTimeout(refreshState, 30);
+    };
+    function onEnd(ev){
+      if(st.done) return;
+      if(ev && st.pointerId !== undefined && ev.pointerId !== undefined && ev.pointerId !== st.pointerId) return;
+      st.done = true;
+      cleanup();
+    }
+    const onMove = (ev) => {
+      if(st.done) return;
+      if(st.pointerId !== undefined && ev.pointerId !== undefined && ev.pointerId !== st.pointerId) return;
+      st.latestX = ev.screenX; st.latestY = ev.screenY;
+      applyResize(st);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+    getBounds().then(b => {
+      if(st.done || !b || !b.ok) return;
+      if(b.maximized || isFullscreen){ st.done = true; cleanup(); return; }
+      st.bounds = { x: b.x, y: b.y, w: b.w, h: b.h };
+      if(b.w > 0 && b.h > 0) st.ratio = st.ratio || (b.w / b.h);
+      applyResize(st);
+    });
+  };
+
+  const toggleMax = async () => {
+    const a = api();
+    if(isFullscreen || !a) return;
+    try{
+      if(isMaximized) await a.win_restore();
+      else await a.win_maximize();
+    }catch(e){}
+    setTimeout(refreshState, 40);
+  };
+  const toggleFs = async () => {
+    const a = api();
+    if(!a || typeof a.win_fullscreen !== 'function') return;
     isFullscreen = !isFullscreen;
-    try{ pywebview.api.win_fullscreen(isMaximized); }catch(e){}
+    try{ await a.win_fullscreen(isMaximized); }catch(e){}
     syncTb();
+    setTimeout(refreshState, 130);
   };
+
   const enable = () => {
-    if(!window.pywebview || !window.pywebview.api) return false;
+    const a = api();
+    if(!a) return false;
     document.body.classList.add('desktop');
     syncTb();
-    $('tb-min').onclick   = () => pywebview.api.win_minimize();
+    $('tb-min').onclick   = () => { const x = api(); if(x) x.win_minimize(); };
     $('tb-max').onclick   = toggleMax;
     $('tb-fs').onclick    = toggleFs;
-    $('tb-close').onclick = () => pywebview.api.win_close();
+    $('tb-close').onclick = () => { const x = api(); if(x) x.win_close(); };
     const drag = document.querySelector('.tb-drag');
-    if(drag) drag.addEventListener('dblclick', toggleMax);
+    if(drag){
+      drag.addEventListener('pointerdown', e => startWindowDrag(e));
+      drag.addEventListener('dblclick', toggleMax);
+    }
+    document.querySelectorAll('.wrg').forEach(el => {
+      el.addEventListener('pointerdown', e => startResize(e, el.dataset.dir));
+    });
+    window.addEventListener('resize', scheduleRefresh);
+    refreshState();
     return true;
   };
   if(!enable()){
