@@ -197,6 +197,36 @@ class Api:
         except Exception:  # noqa: BLE001
             pass
 
+    def play_reward_sound(self, kind="reward"):
+        """随机奖励提示音（触发 / 结束）；后台线程播放，避免阻塞界面"""
+        try:
+            if os.name != "nt":
+                return {"ok": False}
+            import threading
+            import time
+            import winsound
+
+            if kind == "resume":
+                seq = ((1319, 110), (988, 110), (784, 120), (988, 220))
+            else:
+                seq = ((784, 120), (988, 120), (1319, 240))
+
+            def _run():
+                try:
+                    for freq, ms in seq:
+                        winsound.Beep(int(freq), int(ms))
+                        time.sleep(0.03)
+                except Exception:  # noqa: BLE001
+                    try:
+                        winsound.MessageBeep(winsound.MB_ICONASTERISK)
+                    except Exception:  # noqa: BLE001
+                        pass
+
+            threading.Thread(target=_run, daemon=True).start()
+            return {"ok": True}
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "error": str(e)}
+
 
 def setup_native_window(window):
     """窗口显示前修正高 DPI 下的最大化区域偏移，并让还原后的浮窗在工作区居中。"""

@@ -5,10 +5,14 @@ import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.graphics.Color;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.MediaStore;
 import android.view.View;
 import android.view.Window;
@@ -113,8 +117,35 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** 暴露给网页的本地能力：把备份 JSON 写进「下载」目录 */
+    /** 暴露给网页的本地能力：把备份 JSON 写进「下载」目录，以及随机奖励提示音 */
     private class Bridge {
+        private ToneGenerator rewardTone;
+        private final Handler rewardToneHandler = new Handler(Looper.getMainLooper());
+
+        /** 随机奖励提示音：kind 为 reward（触发）或 resume（结束），由原生 ToneGenerator 播放 */
+        @JavascriptInterface
+        public void playRewardSound(String kind) {
+            runOnUiThread(() -> {
+                try {
+                    final ToneGenerator gen = new ToneGenerator(AudioManager.STREAM_MUSIC, 85);
+                    rewardTone = gen;
+                    int tone = "resume".equals(kind)
+                            ? ToneGenerator.TONE_PROP_ACK
+                            : ToneGenerator.TONE_PROP_BEEP2;
+                    gen.startTone(tone, 450);
+                    rewardToneHandler.postDelayed(() -> {
+                        try {
+                            gen.release();
+                        } catch (Exception ignored) {
+                        }
+                        if (rewardTone == gen) rewardTone = null;
+                    }, 900);
+                } catch (Exception e) {
+                    // 提示音失败不影响计时
+                }
+            });
+        }
+
         @JavascriptInterface
         public String saveBackup(String json, String filename) {
             try {
