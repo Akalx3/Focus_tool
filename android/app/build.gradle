@@ -18,8 +18,8 @@ android {
         applicationId 'com.focusclock.app'
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
     }
 
     // 与 build.sh 共用同一把签名钥匙（android/keystore/focusclock.jks），

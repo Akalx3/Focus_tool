@@ -135,19 +135,19 @@
       background:radial-gradient(ellipse 44% 52% at 50% 56%,rgba(196,86,255,.5),rgba(255,46,131,.16) 56%,transparent 76%);
       filter:blur(20px);opacity:0;transition:opacity .55s ease;
     }
-    body.running .orb.o2{
+    body.awake .orb.o2{
       filter:brightness(1.13) contrast(1.06) drop-shadow(0 0 1.6px rgba(255,236,255,.95)) drop-shadow(0 0 30px rgba(196,86,255,.72)) drop-shadow(0 0 62px rgba(255,46,131,.4)) drop-shadow(0 16px 22px rgba(0,0,0,.6));
       animation:mobHover 2.8s ease-in-out infinite;
     }
-    body.running .orb.o2 .mob-idle{opacity:0}
-    body.running .orb.o2 .mob-run{opacity:1}
-    body.running .orb.o2 .mob-sparks{opacity:1;animation:sparkRise 3.4s linear infinite}
-    body.running .orb.o2 .mob-tag{opacity:1;transform:rotate(-7deg) scale(1)}
-    body.running .orb.o2::before{
+    body.awake .orb.o2 .mob-idle{opacity:0}
+    body.awake .orb.o2 .mob-run{opacity:1}
+    body.awake .orb.o2 .mob-sparks{opacity:1;animation:sparkRise 3.4s linear infinite}
+    body.awake .orb.o2 .mob-tag{opacity:1;transform:rotate(-7deg) scale(1)}
+    body.awake .orb.o2::before{
       background:radial-gradient(ellipse 48% 46% at 50% 46%,rgba(200,92,255,.42),rgba(255,46,131,.12) 54%,transparent 74%);
       filter:blur(16px);
     }
-    body.running .orb.o2::after{opacity:1;animation:mobAura 2.1s ease-in-out infinite alternate}
+    body.awake .orb.o2::after{opacity:1;animation:mobAura 2.1s ease-in-out infinite alternate}
   }
   @keyframes mobFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
   @keyframes mobHover{0%,100%{transform:translateY(0)}50%{transform:translateY(-11px)}}
@@ -291,7 +291,7 @@
   }
   body.running .sphere-wrap::before{opacity:.72;animation:turn 24s linear infinite}
   .sphere-wrap::after{
-    content:"100%";position:absolute;top:-8px;right:-10px;z-index:3;pointer-events:none;
+    content:attr(data-power);position:absolute;top:-8px;right:-10px;z-index:3;pointer-events:none;
     font-family:var(--impact);font-weight:900;font-size:clamp(34px,10.5vw,48px);line-height:.9;letter-spacing:.01em;
     color:var(--go);opacity:0;transform:rotate(-8deg);
     text-shadow:2px 2px 0 var(--ink),-2px 2px 0 var(--ink),2px -2px 0 var(--ink),-2px -2px 0 var(--ink),3px 5px 0 var(--mag),0 0 22px rgba(166,255,63,.5);
@@ -593,7 +593,7 @@
   .reveal.in{opacity:1;transform:none}
   @media(prefers-reduced-motion:reduce){
     .aura,.aura.a2,.orb,.logo::after,.orbit,.halo,.sphere::after,.sphere-wrap::before{animation:none !important}
-    .orb .mob-sparks,body.running .orb.o2::after{animation:none !important}
+    .orb .mob-sparks,body.awake .orb.o2::after{animation:none !important}
     body.running .sphere-wrap::after{animation:none;opacity:1;transform:rotate(-8deg)}
     .reveal{opacity:1;transform:none;transition:none}
     .cta,.btn,.tabs button{transition:none}
@@ -819,6 +819,30 @@
     .rw-desc{margin-top:5px}
     .rw-range{margin-top:7px;padding-top:7px}
   }
+
+  #zen,#mini-action{background:#171b21;color:var(--go);border:1px solid #495143;
+    padding:6px 13px;border-radius:16px;font-size:13px;font-weight:700;cursor:pointer}
+  #zen{display:none;margin-bottom:10px}
+  body.running #zen{display:block}
+  body.running .eyebrow,body.zen header,body.zen #reward-panel,body.zen .today-strip,
+  body.zen .hint-line,body.zen .orb,body.zen #cursor-glow,body.zen .sphere-wrap::before,
+  body.zen .orbit,body.zen .halo{display:none!important}
+  body.zen #view-timer{justify-content:center}
+  body.zen .sphere{filter:saturate(.45);animation:none}
+  body.zen .sphere-wrap::after{animation:none;opacity:1}
+  body.running:not(.reward-rest) .sphere-wrap::before{opacity:var(--energy,.1)}
+  #mini,#tb-mini{display:none}
+  body.desktop.running:not(.is-fs) #tb-mini{display:block;width:58px;font-size:12px;color:var(--go)}
+  body.mini{overflow:hidden;min-width:0}
+  body.mini .tb-title{display:none}
+  body.mini #app,body.mini #win-grips,body.mini #tb-max,body.mini #tb-fs,
+  body.mini #cursor-glow,body.mini #toast{display:none!important}
+  body.mini #mini{display:grid;position:fixed;inset:38px 0 0;background:#111419;
+    z-index:20;grid-template-columns:1fr auto;align-items:center;padding:6px 16px 12px;gap:4px 10px}
+  #mini-clock{font:900 36px/1 var(--impact);color:var(--go);font-variant-numeric:tabular-nums}
+  #mini-task{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#eee;font-size:13px}
+  #mini-pct{text-align:right;color:var(--go);font-weight:bold}
+  #mini progress{grid-column:1/-1;width:100%;height:6px;accent-color:var(--go)}
 </style>
 </head>
 <body>
@@ -835,6 +859,7 @@
 <div id="titlebar">
   <div class="tb-drag"><span class="tb-dot"></span><span class="tb-title">小酒窝时钟</span></div>
   <div class="tb-btns">
+    <button class="tb-btn" id="tb-mini">悬浮窗</button>
     <button class="tb-btn" id="tb-min" title="最小化" aria-label="最小化">–</button>
     <button class="tb-btn" id="tb-max" title="还原" aria-label="最大化或还原"><svg class="ic-max" viewBox="0 0 12 12"><rect x="1.8" y="1.8" width="8.4" height="8.4"/></svg><svg class="ic-restore" viewBox="0 0 12 12"><rect x="1.4" y="3.4" width="7" height="7"/><path d="M3.8 3.4V1.6h6.6v6.6H8.6"/></svg></button>
     <button class="tb-btn" id="tb-fs" title="全屏 (F11)" aria-label="全屏"><svg class="ic-fs" viewBox="0 0 12 12"><path d="M1.6 4.4V1.6h2.8M10.4 4.4V1.6H7.6M1.6 7.6v2.8h2.8M10.4 7.6v2.8H7.6"/></svg><svg class="ic-fsx" viewBox="0 0 12 12"><path d="M4.4 1.6v2.8H1.6M7.6 1.6v2.8h2.8M4.4 10.4V7.6H1.6M7.6 10.4V7.6h2.8"/></svg></button>
@@ -853,6 +878,11 @@
 </div>
 <div id="win-size" aria-hidden="true"></div>
 
+<div id="mini">
+  <span id="mini-task"></span><span id="mini-pct"></span>
+  <span id="mini-clock"></span><button id="mini-action"></button>
+  <progress id="energy" max="100" value="0" aria-label="灵能或休息进度"></progress>
+</div>
 <div id="app">
   <header>
     <div class="brand"><span class="logo"></span>小酒窝时钟<span class="tag">LOCAL</span></div>
@@ -866,7 +896,8 @@
   <!-- ============ 计时 ============ -->
   <section id="view-timer" class="view">
     <div class="eyebrow">Focus Session</div>
-    <div class="sphere-wrap">
+    <button id="zen" onclick="setZen(!document.body.classList.contains('zen'))">沉浸模式</button>
+    <div class="sphere-wrap" id="power">
       <span class="halo"></span>
       <span class="orbit"><i class="sat"></i></span>
       <div class="sphere">
@@ -881,7 +912,7 @@
       <button class="btn primary" onclick="askEnd()">结束</button>
     </div>
     <div class="actions" id="rest-row" style="display:none">
-      <button class="btn primary" id="rest-skip" onclick="endRewardRest(false)">提前结束休息</button>
+      <button class="btn primary" id="rest-skip" onclick="endRewardRest()">提前结束休息</button>
       <button class="btn ghost" onclick="askStopRest()">停止</button>
     </div>
     <div class="dc" id="distraction-count"></div>
@@ -1017,11 +1048,7 @@ function normalizeRunning(){
   if(!running || typeof running !== 'object'){ running = null; return; }
   const now = Date.now();
   if(running.phase === 'rest'){
-    if(!(Number(running.restEnd) > now)){
-      // 休息已在关闭期间结束：直接开始新一轮专注
-      const label = running.label || '';
-      running = { phase: 'focus', start: now, label, distractions: [], rewardAt: rewardPrefs.enabled ? now + rollRewardDelay() : null };
-    }
+    if(!Number.isFinite(running.restEnd)) running.restEnd = now;
     saveRunning(running);
     return;
   }
@@ -1341,6 +1368,7 @@ function startSession(){
   toast(rewardPrefs.enabled ? `开始专注 · 随机奖励已开启（${rewardRangeText()} 分钟）` : '开始专注 · 计时已启动');
 }
 function recordDistraction(){
+  tick();
   if(!running || running.phase === 'rest') return;
   const offset = Math.round((Date.now() - running.start)/1000);
   running.distractions.push(offset);
@@ -1365,6 +1393,7 @@ function askEnd(){
   );
 }
 function endSession(){
+  tick();
   if(!running || running.phase === 'rest') return;
   const dur = Math.round((Date.now() - running.start)/1000);
   const rec = { start: running.start, end: Date.now(), dur, label: running.label, distractions: running.distractions };
@@ -1385,7 +1414,7 @@ function renderTodayStrip(){
     : `今日还没有记录`;
 }
 
-/* ---------- 随机奖励：专注满随机时长 → 5 分钟奖励休息 → 自动重新开始专注并排程下一轮 ---------- */
+/* ---------- 随机奖励：专注满随机时长 → 5 分钟奖励休息 → 等待手动开始下一轮 ---------- */
 function renderRewardPanel(now){
   const panel = $('reward-panel'); if(!panel) return;
   $('reward-toggle').setAttribute('aria-checked', rewardPrefs.enabled ? 'true' : 'false');
@@ -1395,16 +1424,17 @@ function renderRewardPanel(now){
   let html = '';
   if(running && running.phase === 'rest'){
     const left = Math.max(0, Math.ceil((running.restEnd - (now || Date.now())) / 1000));
-    html = `奖励休息中 · 剩余 <b>${fmtClock(left)}</b>，结束后自动开始下一轮专注${rewardPrefs.enabled ? '，并重新开启随机奖励' : ''}`;
+    html = `奖励休息中 · 剩余 <b>${fmtClock(left)}</b>，结束后手动开始下一轮专注${rewardPrefs.enabled ? '，并重新开启随机奖励' : ''}`;
   }else if(running){
     html = rewardPrefs.enabled
-      ? `已开启 · 本轮专注将在 <b>${rewardRangeText()} 分钟</b>内随机触发一次奖励，休息 <b>5 分钟</b>后自动开始下一轮`
-      : `开启后，每轮专注在 <b>${rewardRangeText()} 分钟</b>内随机获得一次 <b>5 分钟</b>奖励休息，结束后自动开始下一轮`;
+      ? `已开启 · 本轮专注将在 <b>${rewardRangeText()} 分钟</b>内随机触发一次奖励，休息 <b>5 分钟</b>后手动开始下一轮`
+      : `开启后，每轮专注在 <b>${rewardRangeText()} 分钟</b>内随机获得一次 <b>5 分钟</b>奖励休息，结束后手动开始下一轮`;
   }
   const desc = $('reward-desc');
   if(desc._last !== html){ desc.innerHTML = html; desc._last = html; }
 }
 function toggleReward(){
+  tick();
   if(!running) return;
   ensureAudio();
   rewardPrefs.enabled = !rewardPrefs.enabled;
@@ -1420,6 +1450,7 @@ function toggleReward(){
   toast(rewardPrefs.enabled ? `随机奖励已开启 · ${rewardRangeText()} 分钟内随机触发` : '随机奖励已关闭');
 }
 function saveRewardRange(){
+  tick();
   const rawMin = String($('reward-min').value).trim(), rawMax = String($('reward-max').value).trim();
   const lo = Number(rawMin), hi = Number(rawMax);
   const intOk = rawMin !== '' && rawMax !== '' && isFinite(lo) && isFinite(hi) && Math.floor(lo) === lo && Math.floor(hi) === hi;
@@ -1442,7 +1473,7 @@ function saveRewardRange(){
 }
 function triggerReward(){
   if(!running || running.phase === 'rest') return;
-  const now = Date.now();
+  const now = running.rewardAt;
   const dur = Math.max(1, Math.round((now - running.start) / 1000));
   const rec = {
     start: running.start, end: now, dur, label: running.label || '',
@@ -1451,14 +1482,14 @@ function triggerReward(){
   const arr = loadSessions(); arr.push(rec); saveSessions(arr);
   running = { phase: 'rest', label: rec.label, restStart: now, restEnd: now + REWARD_REST_SEC * 1000 };
   saveRunning(running);
-  playChime('reward');
+  if(Date.now() < running.restEnd) playChime('reward');
   try{ if(navigator.vibrate) navigator.vibrate([140, 70, 140]); }catch(e){}
   renderTimer();
   if($('view-timer').style.display === 'none') switchTab('timer');
   renderStats();
-  toast(`随机奖励触发！本轮专注 ${fmtLen(dur)} 已记录 · 休息 5 分钟`);
+  if(Date.now() < running.restEnd) toast(`随机奖励触发！本轮专注 ${fmtLen(dur)} 已记录 · 休息 5 分钟`);
 }
-function endRewardRest(auto){
+function endRewardRest(){
   if(!running || running.phase !== 'rest') return;
   const prev = running;
   const now = Date.now();
@@ -1467,7 +1498,7 @@ function endRewardRest(auto){
   if(rewardPrefs.enabled) running.rewardAt = now + rollRewardDelay();
   saveRunning(running);
   playChime('resume');
-  if(auto){ try{ if(navigator.vibrate) navigator.vibrate(120); }catch(e){} }
+
   renderTimer();
   toast(rewardPrefs.enabled
     ? `奖励结束 · 重新开始专注，下一轮随机奖励已开启（${rewardRangeText()} 分钟）`
@@ -1475,7 +1506,7 @@ function endRewardRest(auto){
 }
 function askStopRest(){
   if(!running || running.phase !== 'rest') return;
-  modal('停止计时？<br><span style="font-size:12px;color:#7f8697">上一轮专注已记录，休息结束后才会开始下一轮。</span>',
+  modal('停止计时？<br><span style="font-size:12px;color:#7f8697">上一轮专注已记录，停止后将返回待机。</span>',
     [['继续休息','ghost',null],['停止','primary',stopRest]]);
 }
 function stopRest(){
@@ -1484,11 +1515,39 @@ function stopRest(){
   renderTimer();
   toast('已停止计时 · 上一轮专注已记录');
 }
+function setZen(on){
+  document.body.classList.toggle('zen',on);
+  $('zen').textContent = on ? '退出沉浸' : '沉浸模式';
+  window.scrollTo(0,0);
+}
+function updatePower(now){
+  const rest = running.phase === 'rest';
+  const target = running.rewardAt || running.start + 25*60000;
+  const fraction = rest ? 1-(running.restEnd-now)/(REWARD_REST_SEC*1000)
+    : (now-running.start)/Math.max(1,target-running.start);
+  const pct = Math.max(0,Math.min(100,Math.floor(fraction*100)));
+  const awake = !rest && pct === 100;
+  if(awake && !document.body.classList.contains('awake')) toast('灵能 100% · 已专注 25 分钟，计时继续');
+  document.body.classList.toggle('awake',awake);
+  $('power').dataset.power = pct+'%';
+  $('power').style.setProperty('--energy',.08+.0064*pct);
+  $('mini-task').textContent = rest ? (pct===100?'休息结束':'奖励休息') : running.label || '正在专注';
+  $('mini-clock').textContent = $('clock').textContent;
+  $('mini-pct').textContent = pct+'%';
+  $('energy').value = pct;
+  $('mini-action').textContent = rest ? (pct===100?'下一轮':'跳过休息') : '走神 +'+running.distractions.length;
+}
+$('mini-action').onclick = () => {
+  if(!running) return;
+  if(running.phase==='rest') endRewardRest();
+  else recordDistraction();
+};
 function renderTimer(){
   const isRun = !!running;
   const isRest = isRun && running.phase === 'rest';
   document.body.classList.toggle('running', isRun);
   document.body.classList.toggle('reward-rest', isRest);
+  if(!isRun){ if(document.body.classList.contains('zen')) setZen(false); document.body.classList.remove('awake'); }
   renderTodayStrip();
   $('start-btn').style.display = isRun ? 'none' : '';
   $('running-row').style.display = isRun && !isRest ? '' : 'none';
@@ -1499,7 +1558,7 @@ function renderTimer(){
     const left = Math.max(0, Math.ceil((running.restEnd - Date.now()) / 1000));
     $('clock').textContent = fmtClock(left);
     $('clock-label').textContent = running.label ? `奖励休息中 · ${running.label}` : '奖励休息中 · 休息一下';
-    $('distraction-count').innerHTML = `随机奖励休息 <b>5</b> 分钟 · 结束后自动开始下一轮专注`;
+    $('distraction-count').innerHTML = `随机奖励休息 <b>5</b> 分钟 · 结束后手动开始下一轮专注`;
   }else if(isRun){
     $('clock').textContent = fmtClock((Date.now() - running.start) / 1000);
     $('clock-label').textContent = running.label ? `正在专注 · ${running.label}` : '正在专注';
@@ -1514,9 +1573,10 @@ function renderTimer(){
     $('label-input').value = '';
   }
   $('hint-line').textContent = isRest
-    ? '奖励休息 5 分钟，结束后自动开始下一轮专注，可提前结束'
+    ? '奖励休息 5 分钟，结束后手动开始下一轮专注，可提前结束'
     : '走神时点一下即可记录，计时不会中断';
   renderRewardPanel();
+  tick();
 }
 function tick(){
   if(!running) return;
@@ -1524,17 +1584,33 @@ function tick(){
   if(running.phase === 'rest'){
     const left = Math.max(0, running.restEnd - now);
     $('clock').textContent = fmtClock(Math.ceil(left / 1000));
-    renderRewardPanel(now);
-    if(left <= 0) endRewardRest(true);
+    updatePower(now);
+    $('rest-skip').textContent = left ? '提前结束休息' : '开始下一轮';
+    if(left) renderRewardPanel(now);
+    else {
+      if(!running.notified){
+        running.notified = true;
+        saveRunning(running);
+        playChime('resume');
+        toast('休息结束 · 准备好后开始下一轮');
+      }
+      $('clock-label').textContent = '休息结束';
+      $('distraction-count').textContent = '等待开始下一轮 · 暂未计时';
+      $('reward-desc').textContent = '本轮已记录，点击开始下一轮继续。';
+      $('reward-desc')._last = null;
+    }
     return;
   }
   if(rewardPrefs.enabled && Number.isFinite(running.rewardAt) && now >= running.rewardAt){
     triggerReward();
     return;
   }
-  $('clock').textContent = fmtClock((now - running.start)/1000);
+  $('clock').textContent = fmtClock(Math.max(0,now - running.start)/1000);
+  updatePower(now);
 }
 setInterval(tick, 250);
+document.addEventListener('visibilitychange',tick);
+window.addEventListener('pageshow',tick);
 
 /* ================= 统计 ================= */
 const dayStart = ts => { const d = new Date(ts); d.setHours(0,0,0,0); return d.getTime(); };
@@ -2155,11 +2231,24 @@ function observeReveals(){
     setTimeout(refreshState, 130);
   };
 
+  const toggleMini = async () => {
+    const btn = $('tb-mini');
+    if(btn.disabled || isFullscreen || !running || $('modal-mask').classList.contains('show')) return;
+    btn.disabled = true;
+    try{
+      const mini = await api().win_mini();
+      document.body.classList.toggle('mini',mini);
+      btn.textContent = mini ? '还原' : '悬浮窗';
+      await refreshState();
+    }catch(err){ toast('窗口切换失败'); }
+    finally{ btn.disabled = false; }
+  };
   const enable = () => {
     const a = api();
     if(!a) return false;
     document.body.classList.add('desktop');
     syncTb();
+    $('tb-mini').onclick = toggleMini;
     $('tb-min').onclick   = () => { const x = api(); if(x) x.win_minimize(); };
     $('tb-max').onclick   = toggleMax;
     $('tb-fs').onclick    = toggleFs;
@@ -2167,7 +2256,7 @@ function observeReveals(){
     const drag = document.querySelector('.tb-drag');
     if(drag){
       drag.addEventListener('pointerdown', e => startWindowDrag(e));
-      drag.addEventListener('dblclick', toggleMax);
+      drag.addEventListener('dblclick', () => document.body.classList.contains('mini') ? toggleMini() : toggleMax());
     }
     document.querySelectorAll('.wrg').forEach(el => {
       el.addEventListener('pointerdown', e => startResize(e, el.dataset.dir));
@@ -2185,8 +2274,14 @@ function observeReveals(){
   }
   addEventListener('keydown', e => {
     const desktop = document.body.classList.contains('desktop');
+    if(document.body.classList.contains('mini')){
+      if(e.key==='Escape') toggleMini();
+      if(e.key==='F11') e.preventDefault();
+      return;
+    }
     if(e.key === 'Escape'){
       if($('modal-mask').classList.contains('show')){ hideModal(); return; }
+      if(document.body.classList.contains('zen')){ setZen(false); return; }
       if(desktop && isFullscreen){ e.preventDefault(); toggleFs(); }
     }else if(e.key === 'F11' && desktop){
       e.preventDefault();

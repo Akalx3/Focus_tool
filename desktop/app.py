@@ -151,6 +151,37 @@ class Api:
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "error": str(e)}
 
+    _mini_state = None
+
+    def win_mini(self):
+        """Switch the existing timer window on the WinForms UI thread."""
+        from System import Action
+        from System.Drawing import Rectangle, Size
+        from System.Windows.Forms import FormWindowState, Screen
+        form = webview.windows[0].native
+
+        def switch():
+            if self._mini_state is None:
+                state = form.WindowState
+                work = Screen.FromControl(form).WorkingArea
+                form.WindowState = FormWindowState.Normal
+                self._mini_state = (state, form.Bounds, form.MinimumSize, form.TopMost)
+                scale = self._dpi_scale(self._hwnd())
+                w, h = round(320 * scale), round(144 * scale)
+                form.MinimumSize = Size(0, 0)
+                form.Bounds = Rectangle(work.Right - w - 16, work.Top + 16, w, h)
+                form.TopMost = True
+            else:
+                state, bounds, minimum, top = self._mini_state
+                form.TopMost = top
+                form.MinimumSize = minimum
+                form.Bounds = bounds
+                form.WindowState = state
+                self._mini_state = None
+
+        form.Invoke(Action(switch))
+        return self._mini_state is not None
+
     def win_minimize(self):
         """自定义标题栏：最小化"""
         try:
