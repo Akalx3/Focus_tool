@@ -167,7 +167,7 @@ class Api:
                 form.WindowState = FormWindowState.Normal
                 self._mini_state = (state, form.Bounds, form.MinimumSize, form.TopMost)
                 scale = self._dpi_scale(self._hwnd())
-                w, h = round(320 * scale), round(144 * scale)
+                w, h = round(240 * scale), round(308 * scale)
                 form.MinimumSize = Size(0, 0)
                 form.Bounds = Rectangle(work.Right - w - 16, work.Top + 16, w, h)
                 form.TopMost = True

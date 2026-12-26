@@ -38,8 +38,8 @@ PY
   -A app/src/main/assets \
   --min-sdk-version 24 \
   --target-sdk-version 34 \
-  --version-code 2 \
-  --version-name 1.1 \
+  --version-code 3 \
+  --version-name 1.2 \
   --auto-add-overlay
 
 echo "==> 4/7 编译 Java"
@@ -77,7 +77,7 @@ if [ ! -f "$KS" ]; then
   echo "    密钥已生成：$KS（密码 focusclock，请勿丢失，否则无法覆盖安装升级）"
 fi
 
-OUT="dist/小酒窝时钟-1.1.apk"
+OUT="dist/小酒窝时钟-1.2.apk"
 java -jar "$BT/lib/apksigner.jar" sign \
   --ks "$KS" --ks-pass pass:focusclock --key-pass pass:focusclock \
   --out "$OUT" build/aligned.apk
